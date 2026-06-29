@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR 코드 생성기</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --main: #4f46e5;
+      --main-dark: #4338ca;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #eef2ff, var(--bg));
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(31, 41, 55, 0.12);
+      padding: 32px;
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+      letter-spacing: -0.04em;
+    }
+
+    .sub {
+      margin: 0 0 28px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    textarea, input[type="number"], input[type="color"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font: inherit;
+      outline: none;
+      transition: 0.2s;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 110px;
+      padding: 14px 16px;
+      resize: vertical;
+    }
+
+    input[type="number"] { padding: 12px 14px; }
+    input[type="color"] { height: 46px; padding: 4px; }
+
+    textarea:focus, input:focus {
+      border-color: var(--main);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0 26px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 15px;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .primary {
+      background: var(--main);
+      color: #fff;
+    }
+
+    .primary:hover { background: var(--main-dark); }
+
+    .secondary {
+      background: #eef2ff;
+      color: var(--main-dark);
+    }
+
+    .danger {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .result {
+      min-height: 300px;
+      border: 1px dashed #c7d2fe;
+      border-radius: 20px;
+      background: #fafaff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 24px;
+      text-align: center;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto !important;
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px;
+      box-shadow: 0 8px 30px rgba(31, 41, 55, 0.08);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: 24px; }
+      h1 { font-size: 26px; }
+      .grid { grid-template-columns: 1fr; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>QR 코드 생성기</h1>
+    <p class="sub">URL, 문장, 연락처, 안내문 등 원하는 내용을 입력하면 QR코드가 바로 생성됩니다.</p>
+
+    <label for="qrText">QR코드에 넣을 내용</label>
+    <textarea id="qrText" placeholder="예: https://school.example.com 또는 안내 문구를 입력하세요."></textarea>
+
+    <div class="grid">
+      <div>
+        <label for="qrSize">크기(px)</label>
+        <input id="qrSize" type="number" min="120" max="1000" value="300" />
+      </div>
+      <div>
+        <label for="darkColor">QR 색상</label>
+        <input id="darkColor" type="color" value="#111827" />
+      </div>
+      <div>
+        <label for="lightColor">배경 색상</label>
+        <input id="lightColor" type="color" value="#ffffff" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="makeQR()">QR 코드 만들기</button>
+      <button class="secondary" onclick="downloadQR()">PNG 저장</button>
+      <button class="danger" onclick="clearAll()">초기화</button>
+    </div>
+
+    <section class="result" id="result">
+      <canvas id="qrCanvas" width="300" height="300" aria-label="생성된 QR 코드"></canvas>
+      <div class="hint" id="hint">내용을 입력한 뒤 QR 코드 만들기를 누르세요.</div>
+    </section>
+  </main>
+
+  <script>
+    const textInput = document.getElementById('qrText');
+    const canvas = document.getElementById('qrCanvas');
+    const hint = document.getElementById('hint');
+
+    async function makeQR() {
+      const text = textInput.value.trim();
+      const size = Number(document.getElementById('qrSize').value) || 300;
+      const darkColor = document.getElementById('darkColor').value;
+      const lightColor = document.getElementById('lightColor').value;
+
+      if (!text) {
+        hint.textContent = 'QR코드에 넣을 내용을 먼저 입력하세요.';
+        return;
+      }
+
+      try {
+        await QRCode.toCanvas(canvas, text, {
+          width: Math.min(Math.max(size, 120), 1000),
+          margin: 2,
+          errorCorrectionLevel: 'H',
+          color: {
+            dark: darkColor,
+            light: lightColor
+          }
+        });
+        hint.textContent = 'QR코드가 생성되었습니다. PNG 저장 버튼으로 내려받을 수 있습니다.';
+      } catch (err) {
+        hint.textContent = 'QR코드 생성 중 오류가 발생했습니다. 입력 내용을 확인하세요.';
+      }
+    }
+
+    function downloadQR() {
+      const text = textInput.value.trim();
+      if (!text) {
+        hint.textContent = '저장할 QR코드를 먼저 생성하세요.';
+        return;
+      }
+      const link = document.createElement('a');
+      link.download = 'qr-code.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function clearAll() {
+      textInput.value = '';
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hint.textContent = '내용을 입력한 뒤 QR 코드 만들기를 누르세요.';
+    }
+
+    textInput.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') makeQR();
+    });
+  </script>
+</body>
+</html>
